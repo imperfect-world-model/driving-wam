@@ -1,4 +1,4 @@
-"""Compose Driving-WAM showcase videos from the upscaled prediction / ground-truth frames.
+"""Compose GlimpseWAM showcase videos from the upscaled prediction / ground-truth frames.
 
 Outputs (in ../static/video/):
   showcase.mp4   1920x1080, intro + all scenes, prediction vs ground truth with horizon timeline
@@ -52,8 +52,8 @@ PY1, PY2 = 116, 116 + PH + 22
 def frame(scene, h):
     im = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(im)
     # header
-    d.text((PX, 46), "Driving-WAM", font=font(30, True), fill=FG)
-    d.text((PX + 222, 52), "future frame prediction", font=font(24), fill=MUTED)
+    d.text((PX, 46), "GlimpseWAM", font=font(30, True), fill=FG)
+    d.text((PX + d.textlength("GlimpseWAM", font=font(30, True)) + 26, 52), "future frame prediction", font=font(24), fill=MUTED)
     d.text((PX + PW, 52), f"Scene {SCENES.index(scene) + 1:02d} / {len(SCENES)}", font=font(24), fill=MUTED, anchor="ra")
     # panels
     im.paste(pred := load(scene, h, "pred", (PW, PH)), (PX, PY1), pred)
@@ -83,7 +83,7 @@ def frame(scene, h):
 
 def title_card():
     im = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(im)
-    d.text((W // 2, H // 2 - 60), "Driving-WAM", font=font(104, True), fill=FG, anchor="mm")
+    d.text((W // 2, H // 2 - 60), "GlimpseWAM", font=font(104, True), fill=FG, anchor="mm")
     d.text((W // 2, H // 2 + 40), "Scaling up future frame prediction in self-driving pre-training",
            font=font(34), fill=MUTED, anchor="mm")
     d.line((W // 2 - 70, H // 2 + 100, W // 2 + 70, H // 2 + 100), fill=AMBER, width=4)

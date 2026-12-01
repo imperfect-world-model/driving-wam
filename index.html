@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Driving-WAM</title>
-<meta name="description" content="Driving-WAM: Scaling Up Future Frame Prediction in Self-Driving Pre-training.">
+<title>GlimpseWAM</title>
+<meta name="description" content="GlimpseWAM: Scaling Up Future Frame Prediction in Self-Driving Pre-training.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
@@ -18,7 +18,7 @@
 <header class="hero">
   <div class="wrap">
     <p class="eyebrow">World Action Model for Autonomous Driving</p>
-    <h1>Driving-WAM</h1>
+    <h1>GlimpseWAM</h1>
     <p class="subtitle">Scaling Up Future Frame Prediction in Self-Driving Pre-training</p>
     <p class="authors">Haolan Liu &middot; Chenning Yu &middot; Binnan Zhuang &middot; Patrick Langechuan Liu &middot; Sachin Patil</p>
     <p class="affil">NVIDIA</p>
@@ -33,7 +33,7 @@
 
   <section>
     <figure class="teaser">
-      <img src="static/img/overview.svg" alt="Driving-WAM overview: a shared scene encoder feeds a trajectory decoder and ImageDiT, a latent flow-matching decoder that predicts a future front-camera frame. Training goes from video-only pre-training to joint pre-training and then fine-tuning without ImageDiT.">
+      <img src="static/img/overview.svg" alt="GlimpseWAM overview: a shared scene encoder feeds a trajectory decoder and ImageDiT, a latent flow-matching decoder that predicts a future front-camera frame. Training goes from video-only pre-training to joint pre-training and then fine-tuning without ImageDiT.">
       <figcaption>A shared scene encoder feeds two heads: the trajectory decoder and <b>ImageDiT</b>, a latent flow-matching decoder that predicts the front-camera frame \(h\) seconds ahead. ImageDiT is used only during pre-training.</figcaption>
     </figure>
   </section>
@@ -41,7 +41,7 @@
   <section id="abstract">
     <h2>Abstract</h2>
     <p>End-to-end driving models learn their scene representation mostly from perception and planning labels. These labels are costly, describe <em>what is there</em> rather than <em>what will happen next</em>, and grow far more slowly than the raw driving logs a fleet collects. Future camera frames, in contrast, come free with every logged drive.</p>
-    <p>We present <b>Driving-WAM</b>, which scales up future frame prediction as a pre-training signal for the scene encoder of a large-scale end-to-end driving model. The encoder is trained jointly with a latent flow-matching image decoder that predicts the front-camera frame 0.5–3&nbsp;s ahead. The decoder is conditioned on the current camera frames, on the prediction horizon, and, through cross-attention, on the encoder's scene tokens. The generative objective therefore shapes the same representation the trajectory decoder consumes. We study how pre-training quality and closed-loop driving change as data, model size and compute grow.</p>
+    <p>We present <b>GlimpseWAM</b>, which scales up future frame prediction as a pre-training signal for the scene encoder of a large-scale end-to-end driving model. The encoder is trained jointly with a latent flow-matching image decoder that predicts the front-camera frame 0.5–3&nbsp;s ahead. The decoder is conditioned on the current camera frames, on the prediction horizon, and, through cross-attention, on the encoder's scene tokens. The generative objective therefore shapes the same representation the trajectory decoder consumes. We study how pre-training quality and closed-loop driving change as data, model size and compute grow.</p>
   </section>
 
   <section id="philosophy">
@@ -118,8 +118,8 @@
 
   <section id="bibtex">
     <h2>BibTeX</h2>
-    <pre><code>@article{drivingwam2027,
-  title  = {Driving-WAM: Scaling Up Future Frame Prediction in Self-Driving Pre-training},
+    <pre><code>@article{glimpsewam2027,
+  title  = {GlimpseWAM: Scaling Up Future Frame Prediction in Self-Driving Pre-training},
   author = {Liu, Haolan and Yu, Chenning and Zhuang, Binnan and Liu, Patrick Langechuan and Patil, Sachin},
   year   = {2027}
 }</code></pre>
@@ -128,7 +128,7 @@
 </main>
 
 <footer class="wrap">
-  <p>Driving-WAM project page</p>
+  <p>GlimpseWAM project page</p>
 </footer>
 </body>
 </html>

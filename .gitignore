@@ -4,4 +4,3 @@ media-build/frames/
 media-build/sr/
 tex/*.pdf
 __pycache__/
-media-build/interp/

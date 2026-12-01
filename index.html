@@ -91,13 +91,13 @@
     <p>Predicted front-camera frames from 0.5 to 3 seconds ahead, next to the ground truth. No future frames are given to the model.</p>
     <figure class="video">
       <video src="static/video/grid.mp4" poster="static/video/still_grid.png" autoplay muted loop playsinline></video>
-      <figcaption>Eight scenes, predicted (top) vs. ground truth (bottom), cycling through the horizons.</figcaption>
+      <figcaption>Eight scenes, predicted (top) vs. ground truth (bottom), from +0.5 s to +3.0 s.</figcaption>
     </figure>
     <figure class="video">
       <video src="static/video/showcase.mp4" poster="static/video/still_showcase.png" controls muted playsinline preload="metadata"></video>
-      <figcaption>All sixteen scenes, one horizon at a time.</figcaption>
+      <figcaption>All sixteen scenes, each played from +0.5 s to +3.0 s.</figcaption>
     </figure>
-    <p class="note">For display, prediction and ground truth are both upscaled 2&times; with Real-ESRGAN. The model itself predicts 256&times;640 frames.</p>
+    <p class="note">The model predicts 256&times;640 frames at 0.5 s steps. For display only, prediction and ground truth are both upscaled 2&times; with Real-ESRGAN, and the frames between the 0.5 s steps are filled in by optical-flow interpolation.</p>
   </section>
 
   <section id="results">

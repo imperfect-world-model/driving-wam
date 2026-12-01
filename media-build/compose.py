@@ -29,8 +29,12 @@ def rounded(img, r):
     ImageDraw.Draw(m).rounded_rectangle((0, 0, img.size[0] - 1, img.size[1] - 1), r, fill=255)
     out = Image.new("RGBA", img.size); out.paste(img, (0, 0), m); return out
 
-def load(scene, h, kind, size):
-    return rounded(Image.open(f"sr/c{scene:02d}_h{h}_{kind}.png").convert("RGB").resize(size, Image.LANCZOS), 16)
+SUB = 15                                # interpolated frames per 0.5 s gap (30 fps real time)
+NI = 5 * SUB + 1                        # frames per scene: +0.5 s ... +3.0 s
+def hval(i): return 0.5 + i / (2 * SUB)
+
+def load(scene, i, kind, size):
+    return rounded(Image.open(f"interp/c{scene:02d}_{kind}_{i:03d}.png").convert("RGB").resize(size, Image.LANCZOS), 16)
 
 class Writer:
     def __init__(self, path, w, h):
@@ -49,15 +53,15 @@ PW, PH = 1100, 440                     # panel size (2.5:1 like the 640x256 sour
 PX = (W - PW) // 2
 PY1, PY2 = 116, 116 + PH + 22
 
-def frame(scene, h):
+def frame(scene, i):
     im = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(im)
     # header
     d.text((PX, 46), "Driving-WAM", font=font(30, True), fill=FG)
     d.text((PX + 222, 52), "future frame prediction", font=font(24), fill=MUTED)
     d.text((PX + PW, 52), f"Scene {SCENES.index(scene) + 1:02d} / {len(SCENES)}", font=font(24), fill=MUTED, anchor="ra")
     # panels
-    im.paste(pred := load(scene, h, "pred", (PW, PH)), (PX, PY1), pred)
-    im.paste(gt := load(scene, h, "gt", (PW, PH)), (PX, PY2), gt)
+    im.paste(pred := load(scene, i, "pred", (PW, PH)), (PX, PY1), pred)
+    im.paste(gt := load(scene, i, "gt", (PW, PH)), (PX, PY2), gt)
     # left labels
     for y, label, col in [(PY1, "Predicted", AMBER), (PY2, "Ground truth", GREEN)]:
         cx = PX // 2; cy = y + PH // 2
@@ -66,19 +70,20 @@ def frame(scene, h):
     # right: big horizon readout + vertical timeline
     rx = PX + PW + (W - PX - PW) // 2
     d.text((rx, PY1 + 70), "horizon", font=font(22), fill=MUTED, anchor="mm")
-    d.text((rx, PY1 + 130), HORIZONS[h], font=font(64, True), fill=AMBER, anchor="mm")
+    d.text((rx, PY1 + 130), f"+{hval(i):.1f} s", font=font(64, True), fill=AMBER, anchor="mm")
     top, step = PY1 + 230, 104
+    pos = top + step * i / SUB
     d.line((rx, top, rx, top + step * 5), fill=(60, 63, 68), width=3)
-    d.line((rx, top, rx, top + step * h), fill=AMBER, width=3)
+    d.line((rx, top, rx, pos), fill=AMBER, width=3)
     for k in range(6):
         y = top + step * k
-        on = k <= h
-        r = 11 if k == h else 7
-        d.ellipse((rx - r, y - r, rx + r, y + r), fill=AMBER if on else (60, 63, 68))
-        d.text((rx + 26, y), HORIZONS[k], font=font(20, k == h), fill=FG if k == h else MUTED, anchor="lm")
+        cur = abs(i - k * SUB) < SUB / 2
+        d.ellipse((rx - 7, y - 7, rx + 7, y + 7), fill=AMBER if i >= k * SUB else (60, 63, 68))
+        d.text((rx + 26, y), HORIZONS[k], font=font(20, cur), fill=FG if cur else MUTED, anchor="lm")
+    d.ellipse((rx - 12, pos - 12, rx + 12, pos + 12), fill=AMBER)
     # footer
-    d.text((W // 2, H - 30), "No future frames are given to the model. Both rows upscaled 2x with Real-ESRGAN for display.",
-           font=font(19), fill=MUTED, anchor="mm")
+    d.text((W // 2, H - 30), "No future frames are given to the model. For display, both rows are upscaled 2x (Real-ESRGAN) and "
+           "frames between the 0.5 s steps are optically interpolated.", font=font(18), fill=MUTED, anchor="mm")
     return im
 
 def title_card():
@@ -97,16 +102,13 @@ def showcase():
     for i in range(15): w.put(blend(black, t, i / 14))
     w.put(t, int(2.4 * FPS))
     for i in range(12): w.put(blend(t, black, i / 11))
-    HOLD, XF = int(0.75 * FPS), 6
     for s in SCENES:
-        frames = [frame(s, h) for h in range(6)]
-        for i in range(9): w.put(blend(black, frames[0], i / 8))
-        for h in range(6):
-            w.put(frames[h], HOLD)
-            if h < 5:
-                for i in range(1, XF + 1): w.put(blend(frames[h], frames[h + 1], i / (XF + 1)))
-        w.put(frames[5], int(0.5 * FPS))
-        for i in range(9): w.put(blend(frames[5], black, i / 8))
+        first = frame(s, 0)
+        for i in range(9): w.put(blend(black, first, i / 8))
+        w.put(first, int(0.4 * FPS))
+        for i in range(1, NI): last = frame(s, i); w.put(last)
+        w.put(last, int(0.8 * FPS))
+        for i in range(9): w.put(blend(last, black, i / 8))
     for i in range(15): w.put(blend(black, t, i / 14))
     w.put(t, int(2 * FPS))
     w.close()
@@ -116,31 +118,31 @@ GRID = [0, 1, 3, 5, 7, 8, 11, 13]
 GW, GH = 1920, 912
 TW, TH = 460, 184
 
-def grid_frame(h):
+def grid_frame(i):
     im = Image.new("RGB", (GW, GH), BG); d = ImageDraw.Draw(im)
     gx, gy = (GW - (4 * TW + 3 * 16)) // 2, 70
     for n, s in enumerate(GRID):
         r, c = divmod(n, 4)
         x, y = gx + c * (TW + 16), gy + r * (2 * TH + 8 + 44)
-        p = load(s, h, "pred", (TW, TH)); g = load(s, h, "gt", (TW, TH))
+        p = load(s, i, "pred", (TW, TH)); g = load(s, i, "gt", (TW, TH))
         im.paste(p, (x, y), p); im.paste(g, (x, y + TH + 8), g)
     d.text((gx, 24), "Predicted (top)  vs  ground truth (bottom)", font=font(24, True), fill=FG)
-    d.text((gx + 4 * TW + 48, 24), f"horizon {HORIZONS[h]}", font=font(24, True), fill=AMBER, anchor="ra")
-    d.text((GW // 2, GH - 24), "Both rows upscaled 2x with Real-ESRGAN for display.", font=font(17), fill=MUTED, anchor="mm")
+    d.text((gx + 4 * TW + 48, 24), f"horizon +{hval(i):.1f} s", font=font(24, True), fill=AMBER, anchor="ra")
+    d.text((GW // 2, GH - 24), "For display: both rows upscaled 2x (Real-ESRGAN); frames between 0.5 s steps optically interpolated.", font=font(17), fill=MUTED, anchor="mm")
     return im
 
 def grid():
     w = Writer(f"{OUT}/grid.mp4", GW, GH)
-    fr = [grid_frame(h) for h in range(6)]
-    for h in range(6):
-        w.put(fr[h], int(0.9 * FPS))
-        nxt = fr[(h + 1) % 6]
-        for i in range(1, 7): w.put(blend(fr[h], nxt, i / 7))
+    first = grid_frame(0)
+    w.put(first, int(0.5 * FPS))
+    for i in range(1, NI): last = grid_frame(i); w.put(last)
+    w.put(last, int(0.8 * FPS))
+    for i in range(1, 9): w.put(blend(last, first, i / 9))
     w.close()
 
 if __name__ == "__main__":
-    frame(SCENES[0], 3).save(f"{OUT}/still_showcase.png")
-    grid_frame(3).save(f"{OUT}/still_grid.png")
+    frame(SCENES[0], 45).save(f"{OUT}/still_showcase.png")
+    grid_frame(45).save(f"{OUT}/still_grid.png")
     import sys
     if "--stills" not in sys.argv:
         showcase(); grid()

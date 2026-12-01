@@ -36,7 +36,8 @@ h1, h2, h3, .eyebrow, .subtitle, .btn, .authors, figcaption, .eqlabel, .stages b
 .eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; color: var(--accent); font-weight: 600; margin: 0 0 10px; }
 h1 { font-size: clamp(40px, 7vw, 64px); line-height: 1.05; margin: 0; letter-spacing: -.02em; }
 .subtitle { font-size: clamp(18px, 2.6vw, 22px); color: var(--muted); margin: 12px 0 18px; font-weight: 500; }
-.authors { color: var(--muted); font-size: 15px; margin: 0 0 22px; }
+.authors { color: var(--fg); font-size: 16px; margin: 0 0 4px; font-weight: 500; }
+.affil { color: var(--muted); font-family: Inter, system-ui, sans-serif; font-size: 15px; margin: 0 0 22px; }
 .buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .btn {
   display: inline-block; padding: 9px 18px; border-radius: 999px; font-size: 14px; font-weight: 600;

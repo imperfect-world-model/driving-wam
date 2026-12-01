@@ -1,0 +1,99 @@
+% Overview figure (TikZ): shared scene encoder -> trajectory decoder | ImageDiT world-model branch,
+% plus training-stage strip. Minimal text by design; details live in the caption.
+\definecolor{ink}{HTML}{2B2B2B}
+\definecolor{muted}{HTML}{8C8C8C}
+\definecolor{line}{HTML}{BDBDBD}
+\definecolor{encF}{HTML}{E6F4EC}
+\definecolor{encD}{HTML}{7FC29B}
+\definecolor{wmF}{HTML}{FCF1DC}
+\definecolor{wmD}{HTML}{E2B866}
+\definecolor{trF}{HTML}{EAF0FA}
+\definecolor{trD}{HTML}{8DA9D6}
+\definecolor{sky}{HTML}{DCE8F5}
+\definecolor{road}{HTML}{CFCFCF}
+\begin{tikzpicture}[
+    font=\sffamily\color{ink},
+    >={Stealth[length=2mm,width=1.6mm]},
+    arr/.style={->, draw=line, line width=0.9pt},
+    card/.style={rounded corners=6pt, line width=0.8pt, minimum height=1.55cm, minimum width=5.4cm, align=center},
+    lab/.style={font=\sffamily\scriptsize\color{muted}},
+    big/.style={font=\sffamily\bfseries\large},
+    pill/.style={rounded corners=9pt, line width=0.7pt, minimum height=0.62cm, minimum width=3.9cm,
+                 font=\sffamily\footnotesize\bfseries},
+  ]
+
+  % ---------- input ----------
+  \node[draw=line, fill=white, rounded corners=6pt, line width=0.8pt,
+        minimum width=5.6cm, minimum height=0.85cm] (in) at (0,0) {};
+  \foreach \i in {0,1,2} \foreach \j in {0,1}
+    \fill[sky, draw=trD!70, line width=0.3pt, rounded corners=0.6pt]
+      ({-2.5+\i*0.36},{-0.02+\j*0.21-0.17}) rectangle ++(0.3,0.17);
+  \node[font=\sffamily\bfseries\normalsize] at (0.55,0) {Multi-camera video};
+
+  % ---------- encoder ----------
+  \node[card, fill=encF, draw=encD, minimum width=12.6cm, minimum height=0.95cm] (enc) at (0,-1.55)
+       {\bfseries\large Scene Encoder};
+  \node[lab, anchor=east] at (6.15,-1.55) {scene tokens $C$};
+  \draw[arr] (in.south) -- (enc.north);
+
+  % ---------- branches ----------
+  \node[card, fill=trF, draw=trD] (traj) at (-3.6,-3.45) {};
+  \node[big] at (-3.6,-3.27) {Trajectory Decoder};
+  \node[lab] at (-3.6,-3.78) {ego plan};
+
+  \node[card, fill=wmF, draw=wmD] (dit) at (3.6,-3.45) {};
+  \node[big] at (3.6,-3.27) {ImageDiT};
+  \node[lab] at (3.6,-3.78) {latent flow matching \,$\cdot$\, horizon $h$};
+
+  \draw[arr] (enc.south -| traj.north) -- (traj.north);
+  \draw[arr] (enc.south -| dit.north) -- (dit.north);
+
+  % current frames also condition ImageDiT directly
+  \draw[->, draw=wmD, line width=0.9pt, dash pattern=on 3pt off 2pt, rounded corners=8pt]
+    (in.east) -- (7.05,0) -- (7.05,-3.2) -- (dit.east |- 0,-3.2);
+  \node[lab, anchor=south east] at (7.0,0.02) {current frames};
+
+  % ---------- outputs ----------
+  % trajectory icon
+  \begin{scope}[shift={(-3.6,-5.35)}]
+    \fill[road!45, rounded corners=4pt] (-1.35,-0.55) rectangle (1.35,0.55);
+    \draw[white, line width=1.2pt, dash pattern=on 4pt off 3pt] (-1.25,0) -- (1.25,0);
+    \draw[trD!90!black, line width=1.6pt, -{Stealth[length=2.2mm]}]
+      (-1.1,-0.32) .. controls (-0.2,-0.32) and (0.2,0.3) .. (1.1,0.3);
+    \foreach \x/\y in {-1.1/-0.32,-0.55/-0.3,0/-0.05,0.55/0.24}
+      \fill[trD!90!black] (\x,\y) circle (1.6pt);
+  \end{scope}
+  \node[font=\sffamily\footnotesize\bfseries] at (-3.6,-6.17) {Trajectory};
+
+  % future frame icon
+  \begin{scope}[shift={(3.6,-5.35)}]
+    \begin{scope}
+      \clip[rounded corners=4pt] (-1.35,-0.55) rectangle (1.35,0.55);
+      \fill[sky] (-1.35,-0.55) rectangle (1.35,0.55);
+      \fill[road] (-1.35,-0.55) -- (-0.15,0.05) -- (0.15,0.05) -- (1.35,-0.55) -- cycle;
+      \fill[encD!55] (-1.35,0.05) rectangle (-0.55,0.22);
+      \fill[encD!55] (0.6,0.05) rectangle (1.35,0.18);
+      \draw[white, line width=1pt] (0,0.04) -- (0,-0.55);
+      \fill[trD!80!black, rounded corners=1pt] (-0.42,-0.22) rectangle (-0.12,-0.04);
+    \end{scope}
+    \draw[wmD, line width=0.8pt, rounded corners=4pt] (-1.35,-0.55) rectangle (1.35,0.55);
+  \end{scope}
+  \node[font=\sffamily\footnotesize\bfseries] at (3.6,-6.17) {Future frame $t{+}h$};
+
+  \draw[arr] (traj.south) -- (-3.6,-4.78);
+  \draw[arr] (dit.south) -- (3.6,-4.78);
+
+  % symmetric bounding box so the figure stays centred
+  \path (-7.3,0) -- (7.3,0);
+
+  % ---------- training stages ----------
+  \draw[line!60, line width=0.5pt] (-7.2,-6.72) -- (7.2,-6.72);
+  \node[pill, fill=wmF, draw=wmD] (s1) at (-4.55,-7.3) {\textcircled{\scriptsize 1}\, Video-only pre-train};
+  \node[pill, fill=encF, draw=encD] (s2) at (0,-7.3) {\textcircled{\scriptsize 2}\, Joint pre-train};
+  \node[pill, fill=trF, draw=trD] (s3) at (4.55,-7.3) {\textcircled{\scriptsize 3}\, Fine-tune};
+  \draw[arr] (s1.east) -- (s2.west);
+  \draw[arr] (s2.east) -- (s3.west);
+  \node[lab] at (-4.55,-7.88) {encoder + ImageDiT};
+  \node[lab] at (0,-7.88) {+ trajectory decoder};
+  \node[lab] at (4.55,-7.88) {ImageDiT dropped};
+\end{tikzpicture}

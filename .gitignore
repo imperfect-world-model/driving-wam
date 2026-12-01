@@ -1,0 +1,6 @@
+media-build/venv/
+media-build/weights/
+media-build/frames/
+media-build/sr/
+tex/*.pdf
+__pycache__/

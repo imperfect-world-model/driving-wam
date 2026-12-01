@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driving-WAM</title>
+<meta name="description" content="Driving-WAM: Scaling Up Future Frame Prediction in Self-Driving Pre-training.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">World Action Model for Autonomous Driving</p>
+    <h1>Driving-WAM</h1>
+    <p class="subtitle">Scaling Up Future Frame Prediction in Self-Driving Pre-training</p>
+    <p class="authors">Authors to be announced</p>
+    <div class="buttons">
+      <a class="btn disabled" aria-disabled="true">Paper (coming soon)</a>
+      <a class="btn disabled" aria-disabled="true">Code (coming soon)</a>
+      <a class="btn" href="#bibtex">BibTeX</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section>
+    <figure class="teaser">
+      <img src="static/img/overview.svg" alt="Driving-WAM overview: a shared scene encoder feeds a trajectory decoder and ImageDiT, a latent flow-matching decoder that predicts a future front-camera frame. Training goes from video-only pre-training to joint pre-training and then fine-tuning without ImageDiT.">
+      <figcaption>A shared scene encoder feeds two heads: the trajectory decoder and <b>ImageDiT</b>, a latent flow-matching decoder that predicts the front-camera frame \(h\) seconds ahead. ImageDiT is used only during pre-training.</figcaption>
+    </figure>
+  </section>
+
+  <section id="abstract">
+    <h2>Abstract</h2>
+    <p>End-to-end driving models learn their scene representation mostly from perception and planning labels. These labels are costly, describe <em>what is there</em> rather than <em>what will happen next</em>, and grow far more slowly than the raw driving logs a fleet collects. Future camera frames, in contrast, come free with every logged drive.</p>
+    <p>We present <b>Driving-WAM</b>, which scales up future frame prediction as a pre-training signal for the scene encoder of a large-scale end-to-end driving model. The encoder is trained jointly with a latent flow-matching image decoder that predicts the front-camera frame 0.5–3&nbsp;s ahead. The decoder is conditioned on the current camera frames, on the prediction horizon, and, through cross-attention, on the encoder's scene tokens. The generative objective therefore shapes the same representation the trajectory decoder consumes. We study how pre-training quality and closed-loop driving change as data, model size and compute grow.</p>
+  </section>
+
+  <section id="philosophy">
+    <h2>Design philosophy</h2>
+    <div class="cards two">
+      <article class="card green">
+        <h3>Appearance to the decoder, motion to the encoder</h3>
+        <p>A future frame is mostly a re-rendering of the current one. If the decoder had to generate it from scene tokens alone, the encoder would be pushed to memorize textures. We hand ImageDiT the <b>current frames</b> directly, so appearance comes for free. The only way to lower the loss further is to know <em>what will change</em>: where the ego vehicle and other agents will be. That can only flow through the scene tokens, so the encoder learns <b>motion and scene dynamics</b>, not appearance.</p>
+      </article>
+      <article class="card amber">
+        <h3>One random future frame per sample</h3>
+        <p>Instead of generating a video clip, each sample predicts a <b>single frame</b> at a randomly drawn horizon \(h\), given to the decoder as a condition. The decoder's sequence stays one frame long however far ahead it predicts, so the branch is <b>memory-efficient</b> enough to train jointly with the full encoder at driving-scale batch sizes. Over many samples every horizon is covered, and long horizons matter: training with \(h\le 3\) s is clearly better than \(h\le 1\) s.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="method">
+    <h2>Method</h2>
+    <h3>Horizon-conditioned latent flow matching</h3>
+    <p>Images are encoded by a frozen VAE into patch tokens. Let \(z_f\) be the latent of the front frame \(h\) seconds ahead and \(z_c\) that of the current front frame. We sample \(h\in\{0.5,1,\dots,3\}\) s per example and train a velocity field with a source lightly mixed with the current frame:</p>
+    $$x_0 = 0.9\,\epsilon + 0.1\,z_c,\quad x_t=(1-t)\,x_0+t\,z_f,\quad t=\sigma(u),\ u\sim\mathcal N(0,1)$$
+    $$\mathcal L_{\text{FM}}=\mathbb E\,\big\|v_\theta(x_t,t,h,G,C)-(z_f-x_0)\big\|_2^2$$
+    <p>Here \(G\) are the current multi-camera latents, concatenated channel-wise with \(x_t\), and \(C\) are the scene tokens read by cross-attention. A frozen self-supervised feature loss on the decoded one-step estimate and auxiliary detection and agent-forecasting heads complete the objective.</p>
+
+    <h3>Output-side modulation</h3>
+    <p>Instead of DiT's adaLN-Zero, which modulates each branch's <em>input</em> and gates its output, we modulate the self-attention and feed-forward <em>outputs</em> and drop their separate gates. The cross-attention gate is kept:</p>
+    <div class="eqgrid">
+      <div><p class="eqlabel">adaLN-Zero (baseline)</p>
+        $$x \leftarrow x + g\odot \mathrm{SA}\big(M(\mathrm{LN}(x);s,b)\big)$$</div>
+      <div><p class="eqlabel">Output modulation (ours)</p>
+        $$x \leftarrow x + M\big(\mathrm{SA}(\mathrm{LN}(x));s,b\big)$$</div>
+    </div>
+    <p class="note">with \(M(u;s,b)=(1+s)\odot u+b\), and likewise for the feed-forward branch.</p>
+  </section>
+
+  <section id="stages">
+    <h2>Training stages</h2>
+    <ol class="stages">
+      <li class="amber"><span class="num">1</span><div><b>Video-only pre-training</b><p>Encoder and ImageDiT learn visual dynamics; no ego-trajectory supervision.</p></div></li>
+      <li class="green"><span class="num">2</span><div><b>Joint pre-training</b><p>The trajectory decoder and its loss are added; future-frame prediction continues.</p></div></li>
+      <li class="blue"><span class="num">3</span><div><b>Fine-tuning</b><p>ImageDiT is dropped. The deployed model keeps the same architecture and inference cost.</p></div></li>
+    </ol>
+  </section>
+
+  <section id="samples">
+    <h2>Future frame prediction</h2>
+    <p>Predicted front-camera frames from 0.5 to 3 seconds ahead, next to the ground truth. No future frames are given to the model.</p>
+    <figure class="video">
+      <video src="static/video/grid.mp4" poster="static/video/still_grid.png" autoplay muted loop playsinline></video>
+      <figcaption>Eight scenes, predicted (top) vs. ground truth (bottom), cycling through the horizons.</figcaption>
+    </figure>
+    <figure class="video">
+      <video src="static/video/showcase.mp4" poster="static/video/still_showcase.png" controls muted playsinline preload="metadata"></video>
+      <figcaption>All sixteen scenes, one horizon at a time.</figcaption>
+    </figure>
+    <p class="note">For display, prediction and ground truth are both upscaled 2&times; with Real-ESRGAN. The model itself predicts 256&times;640 frames.</p>
+  </section>
+
+  <section id="results">
+    <h2>Closed-loop evaluation</h2>
+    <p>We evaluate in closed loop with a neural-reconstruction simulator. Each scenario starts from a real logged drive, which is reconstructed with 3D Gaussian splatting. The policy controls the ego vehicle, and camera views are re-rendered at the simulated ego pose, so the policy has to live with the consequences of its own actions.</p>
+    <div class="placeholder wide">Results coming soon</div>
+  </section>
+
+  <section id="ablations">
+    <h2>Ablations</h2>
+    <ul class="findings">
+      <li><b>Prediction horizon.</b> Sampling \(h\) up to 3 s is significantly better than up to 1 s. Longer horizons require modelling how other agents will move.</li>
+      <li><b>Video-only warm-up.</b> Training the world-model branch before adding the trajectory loss.</li>
+      <li><b>Image tokenizer.</b> A VAE trained on driving images versus a generic one.</li>
+    </ul>
+    <div class="placeholder wide">Numbers coming soon</div>
+  </section>
+
+  <section id="bibtex">
+    <h2>BibTeX</h2>
+    <pre><code>@article{drivingwam2027,
+  title  = {Driving-WAM: Scaling Up Future Frame Prediction in Self-Driving Pre-training},
+  author = {TBD},
+  year   = {2027}
+}</code></pre>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <p>Driving-WAM project page</p>
+</footer>
+</body>
+</html>

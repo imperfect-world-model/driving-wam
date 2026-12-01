@@ -1,8 +1,12 @@
 \documentclass[border=6pt]{standalone}
-\usepackage[T1]{fontenc}
-\usepackage{amsmath,amssymb}
+\usepackage{fontspec}
+\setsansfont{Inter}[Path=fonts/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-SemiBold,
+  ItalicFont=*-Italic, BoldItalicFont=*-SemiBoldItalic]
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,backgrounds}
+% Page version: math symbols set in Inter italic so the figure matches the site typography.
+\newcommand{\sym}[1]{\textit{#1}}
+\newcommand{\stepnum}[1]{\tikz[baseline=(n.base)]\node[circle,draw,line width=0.6pt,inner sep=0.9pt,minimum size=11pt,font=\sffamily\scriptsize\bfseries](n){#1};}
 \begin{document}
 \input{overview}
 \end{document}

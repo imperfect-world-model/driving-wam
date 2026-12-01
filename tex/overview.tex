@@ -33,7 +33,7 @@
   % ---------- encoder ----------
   \node[card, fill=encF, draw=encD, minimum width=12.6cm, minimum height=0.95cm] (enc) at (0,-1.55)
        {\bfseries\large Scene Encoder};
-  \node[lab, anchor=east] at (6.15,-1.55) {scene tokens $C$};
+  \node[lab, anchor=east] at (6.15,-1.55) {scene tokens \sym{C}};
   \draw[arr] (in.south) -- (enc.north);
 
   % ---------- branches ----------
@@ -43,7 +43,7 @@
 
   \node[card, fill=wmF, draw=wmD] (dit) at (3.6,-3.45) {};
   \node[big] at (3.6,-3.27) {ImageDiT};
-  \node[lab] at (3.6,-3.78) {latent flow matching \,$\cdot$\, horizon $h$};
+  \node[lab] at (3.6,-3.78) {latent flow matching  ·  horizon \sym{h}};
 
   \draw[arr] (enc.south -| traj.north) -- (traj.north);
   \draw[arr] (enc.south -| dit.north) -- (dit.north);
@@ -78,7 +78,7 @@
     \end{scope}
     \draw[wmD, line width=0.8pt, rounded corners=4pt] (-1.35,-0.55) rectangle (1.35,0.55);
   \end{scope}
-  \node[font=\sffamily\footnotesize\bfseries] at (3.6,-6.17) {Future frame $t{+}h$};
+  \node[font=\sffamily\footnotesize\bfseries] at (3.6,-6.17) {Future frame \sym{t}\,+\,\sym{h}};
 
   \draw[arr] (traj.south) -- (-3.6,-4.78);
   \draw[arr] (dit.south) -- (3.6,-4.78);
@@ -88,9 +88,9 @@
 
   % ---------- training stages ----------
   \draw[line!60, line width=0.5pt] (-7.2,-6.72) -- (7.2,-6.72);
-  \node[pill, fill=wmF, draw=wmD] (s1) at (-4.55,-7.3) {\textcircled{\scriptsize 1}\, Video-only pre-train};
-  \node[pill, fill=encF, draw=encD] (s2) at (0,-7.3) {\textcircled{\scriptsize 2}\, Joint pre-train};
-  \node[pill, fill=trF, draw=trD] (s3) at (4.55,-7.3) {\textcircled{\scriptsize 3}\, Fine-tune};
+  \node[pill, fill=wmF, draw=wmD] (s1) at (-4.55,-7.3) {\stepnum{1}\, Video-only pre-train};
+  \node[pill, fill=encF, draw=encD] (s2) at (0,-7.3) {\stepnum{2}\, Joint pre-train};
+  \node[pill, fill=trF, draw=trD] (s3) at (4.55,-7.3) {\stepnum{3}\, Fine-tune};
   \draw[arr] (s1.east) -- (s2.west);
   \draw[arr] (s2.east) -- (s3.west);
   \node[lab] at (-4.55,-7.88) {encoder + ImageDiT};

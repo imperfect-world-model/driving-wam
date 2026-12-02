@@ -98,7 +98,7 @@ footer { padding: 30px 16px 50px; color: var(--muted); font-size: 13px; text-ali
 .video video { width: 100%; display: block; border-radius: 14px; background: #0e0f11; }
 
 .highlights { border-top: 0; padding: 0 0 40px; }
-.wide { max-width: 1320px; margin: 0 auto; padding: 0 16px; }
-.hl-grid { display: grid; gap: 10px; }
-.hl-grid video { width: 100%; display: block; border-radius: 12px; background: #0e0f11; }
+.wide { max-width: 860px; margin: 0 auto; padding: 0 16px; }
+.hl-grid { display: grid; gap: 8px; }
+.hl-grid video { width: 100%; display: block; border-radius: 10px; background: #0e0f11; }
 .hl-caption { font-family: Inter, system-ui, sans-serif; font-size: 14px; color: var(--muted); text-align: center; margin: 12px 0 0; }
